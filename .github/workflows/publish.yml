@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Specific version to build (e.g. 22). Leave empty to build all.'
+        description: 'Specific version to build (e.g. 22). Default is 22.'
         required: false
-        default: ''
+        default: '22'
 
 jobs:
   publish:
@@ -44,14 +44,20 @@ jobs:
 
       - name: Build and Tag Images
         run: |
-          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/clang"
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            python generate.py -v "${{ github.event.inputs.version }}" -i "$IMAGE_NAME" build
-          else
-            python generate.py -i "$IMAGE_NAME" build
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE_NAME="ghcr.io/${OWNER}/clang"
+          VERSION="${{ github.event.inputs.version }}"
+          
+          # Default to version 22 if not specified (e.g. on push event)
+          if [ -z "$VERSION" ]; then
+            VERSION="22"
           fi
+
+          echo "Building Clang version $VERSION for $IMAGE_NAME..."
+          python generate.py -v "$VERSION" -i "$IMAGE_NAME" build
 
       - name: Push Images to GHCR
         run: |
-          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/clang"
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE_NAME="ghcr.io/${OWNER}/clang"
           docker push --all-tags "$IMAGE_NAME"
